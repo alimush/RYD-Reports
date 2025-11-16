@@ -19,8 +19,74 @@
   }
 }
 
+/* ---------------------------------------------------------
+   🌍 Base Body Styles
+--------------------------------------------------------- */
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Neon title effect */
+.neon-text {
+  text-shadow: 
+    0 0 8px #38bdf8,
+    0 0 12px #0ea5e9,
+    0 0 20px rgba(56, 189, 248, 0.5);
+}
+
+/* Smooth theme transition */
+.transition-theme {
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* ---------------------------------------------------------
+   🌊 Smooth Wave Animation for Card Background
+--------------------------------------------------------- */
+@keyframes waveMove {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-waveMove {
+  animation: waveMove 12s linear infinite;
+}
+
+/* ---------------------------------------------------------
+   🌈 Background Blur Circles (Same Style as Login + Header)
+--------------------------------------------------------- */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.22;
+}
+
+/* Top Left Indigo Circle */
+body::before {
+  width: 420px;
+  height: 420px;
+  top: -180px;
+  left: -160px;
+  background: #1E2A38;
+}
+
+/* Bottom Right Purple Circle */
+body::after {
+  width: 380px;
+  height: 380px;
+  bottom: -180px;
+  right: -160px;
+  background: #4F46E5;
 }
