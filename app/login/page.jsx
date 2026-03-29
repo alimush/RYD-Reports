@@ -35,103 +35,84 @@ export default function LoginPage() {
     <div
       className="
         flex min-h-screen items-center justify-center 
-        bg-[#F7F8FA] relative overflow-hidden px-4
+        bg-gradient-to-br from-[#1E2A38] via-[#243447] to-[#0F1620]
+        relative overflow-hidden px-6
       "
     >
-      {/* Background Lights */}
-      <div className="absolute -top-40 -left-32 w-[28rem] h-[28rem] rounded-full bg-[#1E2A38]/20 blur-3xl" />
-      <div className="absolute -bottom-40 -right-32 w-[26rem] h-[26rem] rounded-full bg-[#4F46E5]/20 blur-3xl" />
+      {/* 🔵 Floating Blur Circles */}
+      <div className="absolute top-10 left-10 w-72 h-72 bg-blue-600/20 blur-3xl rounded-full animate-pulse"></div>
+      <div className="absolute bottom-10 right-10 w-72 h-72 bg-indigo-500/20 blur-3xl rounded-full animate-pulse"></div>
 
-      {/* 🌟 FORM WITH SMOOTH ANIMATION */}
+      {/* 🌟 Glass Card */}
       <motion.form
         onSubmit={handleLogin}
         className="
-          relative bg-white/90 shadow-xl rounded-2xl p-10 w-full max-w-md
-          backdrop-blur-xl border border-[#1E2A38]/20 
-          space-y-6
+          relative backdrop-blur-2xl bg-white/10 
+          shadow-2xl rounded-3xl p-10 w-full max-w-md
+          border border-white/20 space-y-7
         "
-        initial={{ opacity: 0, scale: 0.93 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{
-          duration: 0.45,
-          ease: "easeOut"
-        }}
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: 'easeOut' }}
       >
+        {/* 🔥 Gradient Top Line */}
+        <div className="absolute top-0 left-0 w-full h-[5px] bg-gradient-to-r from-blue-400 to-indigo-500 rounded-t-3xl"></div>
 
-        {/* Top Border */}
-        <div
-          className="
-            absolute top-0 left-0 w-full h-[6px]
-            bg-gradient-to-r from-[#4F46E5] via-[#7B84F9] to-[#4F46E5]
-            rounded-t-full
-          "
-        />
-
-        {/* User Icon with micro animation */}
+        {/* 🔥 Animated Icon */}
         <motion.div
           className="flex justify-center mb-2"
-          initial={{ opacity: 0, scale: 0.85 }}
+          initial={{ opacity: 0, scale: 0.7 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.45, delay: 0.05 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
         >
-          <FaUserCircle className="text-7xl text-[#1E2A38] drop-shadow-md" />
+          <FaUserCircle className="text-8xl text-white drop-shadow-lg" />
         </motion.div>
 
         {/* Title */}
-        <h1 className="text-3xl font-bold text-center text-[#1E2A38]">
-          Sign In
+        <h1 className="text-4xl font-extrabold text-center text-white tracking-wide">
+          Login
         </h1>
 
-        {/* Username */}
+        {/* Username Input */}
         <div className="relative group">
-          <FaUser
-            className="
-              absolute inset-y-0 left-3 my-auto text-gray-500
-              transition-all duration-300
-              group-hover:text-[#4F46E5]
-            "
-          />
+          <FaUser className="absolute inset-y-0 left-4 my-auto text-gray-300 group-hover:text-white transition-all" />
 
           <motion.input
             type="text"
-            placeholder="Username"
+            placeholder="Enter Username"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             className="
-              w-full px-4 pl-10 py-3 rounded-lg bg-[#F9FAFB]
-              border border-[#1E2A38]/30 text-gray-800
-              focus:ring-2 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]
-              outline-none
+              w-full px-4 pl-12 py-3 rounded-xl 
+              bg-white/10 border border-white/20 
+              text-white placeholder-gray-300
+              focus:ring-2 focus:ring-blue-400 focus:border-blue-400
+              outline-none backdrop-blur-xl
             "
-            whileFocus={{ scale: 1.01 }}
+            whileFocus={{ scale: 1.02 }}
             transition={{ duration: 0.15 }}
           />
         </div>
 
-        {/* Password */}
+        {/* Password Input */}
         <div className="relative group">
-          <FaLock
-            className="
-              absolute inset-y-0 left-3 my-auto text-gray-500
-              transition-all duration-300
-              group-hover:text-[#4F46E5]
-            "
-          />
+          <FaLock className="absolute inset-y-0 left-4 my-auto text-gray-300 group-hover:text-white transition-all" />
 
           <motion.input
             type="password"
-            placeholder="Password"
+            placeholder="Enter Password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="
-              w-full px-4 pl-10 py-3 rounded-lg bg-[#F9FAFB]
-              border border-[#1E2A38]/30 text-gray-800
-              focus:ring-2 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]
-              outline-none
+              w-full px-4 pl-12 py-3 rounded-xl 
+              bg-white/10 border border-white/20 
+              text-white placeholder-gray-300
+              focus:ring-2 focus:ring-blue-400 focus:border-blue-400
+              outline-none backdrop-blur-xl
             "
-            whileFocus={{ scale: 1.01 }}
+            whileFocus={{ scale: 1.02 }}
             transition={{ duration: 0.15 }}
           />
         </div>
@@ -139,21 +120,21 @@ export default function LoginPage() {
         {/* Login Button */}
         <motion.button
           type="submit"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
           transition={{ duration: 0.15 }}
           className="
-            w-full py-3 rounded-lg font-semibold text-white
-            bg-gradient-to-r from-[#4F46E5] to-[#7B84F9]
-            shadow-md hover:shadow-xl
+            w-full py-3 rounded-xl font-bold text-white text-lg
+            bg-gradient-to-r from-blue-500 to-indigo-600
+            shadow-lg hover:shadow-2xl
           "
         >
           Login
         </motion.button>
 
         {/* Footer */}
-        <p className="text-center text-gray-500 text-sm mt-4">
-          Created by SPC Team
+        <p className="text-center text-gray-300 text-sm pt-3">
+          Powered by <span className="font-bold text-white">SPC Team</span>
         </p>
       </motion.form>
     </div>

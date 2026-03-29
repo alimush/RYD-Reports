@@ -2,516 +2,286 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
-import {
-  FaUserPlus,
-  FaUserEdit,
-  FaTrashAlt,
-  FaSearch,
-  FaUsers,
-} from "react-icons/fa";
+import { FaUserPlus, FaUserEdit, FaTrash, FaSearch, FaUsers } from "react-icons/fa";
 
 export default function RegisterPage() {
-  const router = useRouter();
 
-  // 🟢 نقرأ role مرة وحدة وقت تحميل الصفحة (بدون setState داخل useEffect)
-  const [currentRole] = useState(() => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem("role");
-  });
-
-  // فورم إضافة يوزر جديد
+  // ------------------------ STATE ------------------------
+  const [users, setUsers] = useState([]);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("user"); // admin | user
-
-  // بيانات الـ Users
-  const [users, setUsers] = useState([]);
+  const [role, setRole] = useState("user");
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
 
-  // مودال التعديل
-  const [editUser, setEditUser] = useState(null);
+  const [selectedUser, setSelectedUser] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // 🟢 حماية الصفحة + جلب اليوزرات لو كان Admin
-  useEffect(() => {
-    if (!currentRole) return;
 
-    if (currentRole !== "admin") {
-      router.replace("/"); // ممنوع على non-admin
+  // ------------------------ FETCH USERS ------------------------
+  const fetchUsers = async (q = "") => {
+    try {
+      const res = await fetch(`/api/users?q=${encodeURIComponent(q)}`);
+      const data = await res.json();
+
+      setUsers(Array.isArray(data.users) ? data.users : []);
+    } catch (err) {
+      console.error("Fetch Error:", err);
+      setUsers([]);
+    }
+  };
+
+
+  // ------------------------ INITIAL LOAD ------------------------
+  useEffect(() => {
+    (async () => {
+      await fetchUsers("");
+    })();
+  }, []);
+
+
+  // ------------------------ CREATE USER ------------------------
+  const createUser = async (e) => {
+    e.preventDefault();
+
+    const res = await fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password, role }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.error || "❌ Failed to create user");
       return;
     }
 
-    fetchUsers("");
-  }, [currentRole, router]);
+    setUsername("");
+    setPassword("");
+    setRole("user");
+    fetchUsers(search);
 
-  // 🔁 جلب اليوزرات
-  const fetchUsers = async (q = "") => {
-    try {
-      setLoading(true);
-      const r =
-        typeof window !== "undefined" ? localStorage.getItem("role") : "";
-      const res = await fetch(
-        `/api/users?q=${encodeURIComponent(q)}&role=${r || ""}`
-      );
-      const data = await res.json();
-      setUsers(Array.isArray(data.users) ? data.users : []);
-      setErrorMsg("");
-    } catch (err) {
-      console.error("Error fetching users:", err);
-      setUsers([]);
-      setErrorMsg("Failed to load users.");
-    } finally {
-      setLoading(false);
-    }
+    setSuccessMsg("✅ User created successfully!");
+    setTimeout(() => setSuccessMsg(""), 2000);
   };
 
-  // ➕ إضافة يوزر جديد
-  const handleRegister = async (e) => {
-    e.preventDefault();
 
-    try {
-      const res = await fetch("/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, role }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to create user");
-      }
-
-      setUsername("");
-      setPassword("");
-      setRole("user");
-      setSuccessMsg("✅ User created successfully");
-      setTimeout(() => setSuccessMsg(""), 2000);
-      fetchUsers(search);
-    } catch (err) {
-      console.error(err);
-      setErrorMsg(err.message || "Error creating user");
-      setTimeout(() => setErrorMsg(""), 2500);
-    }
-  };
-
-  // ✏️ فتح مودال التعديل
-  const openEditModal = (user) => {
-    setEditUser({
-      _id: user._id,
-      username: user.username,
-      password: user.password,
-      role: user.role,
+  // ------------------------ SAVE EDIT ------------------------
+  const saveEdit = async () => {
+    const res = await fetch("/api/users", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(selectedUser),
     });
-    setIsModalOpen(true);
-  };
 
-  // 💾 حفظ التعديل
-  const handleEditSave = async () => {
-    if (!editUser) return;
+    const data = await res.json();
 
-    try {
-      const res = await fetch("/api/users", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: editUser._id,
-          username: editUser.username,
-          password: editUser.password,
-          role: editUser.role,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to update user");
-      }
-
-      setSuccessMsg("✅ User updated successfully");
-      setTimeout(() => setSuccessMsg(""), 2000);
-      setIsModalOpen(false);
-      fetchUsers(search);
-    } catch (err) {
-      console.error(err);
-      setErrorMsg(err.message || "Error updating user");
-      setTimeout(() => setErrorMsg(""), 2500);
+    if (!res.ok) {
+      alert(data.error || "❌ Update failed");
+      return;
     }
+
+    setIsModalOpen(false);
+    fetchUsers(search);
   };
 
-  // 🗑 حذف يوزر
-  const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this user?")) return;
 
-    try {
-      const res = await fetch(`/api/users?id=${id}`, {
-        method: "DELETE",
-      });
+  // ------------------------ DELETE USER ------------------------
+  const deleteUser = async (id) => {
+    if (!confirm("Are you sure?")) return;
 
-      const data = await res.json();
+    await fetch(`/api/users?id=${id}`, { method: "DELETE" });
 
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to delete user");
-      }
-
-      setSuccessMsg("✅ User deleted successfully");
-      setTimeout(() => setSuccessMsg(""), 2000);
-      fetchUsers(search);
-    } catch (err) {
-      console.error(err);
-      setErrorMsg(err.message || "Error deleting user");
-      setTimeout(() => setErrorMsg(""), 2500);
-    }
+    fetchUsers(search);
+    setIsModalOpen(false);
   };
 
-  // لو مو Admin نخلي صفحة فاضية بسيطة (منع الفلاش) – الريدايركت يصير من useEffect
-  if (currentRole && currentRole !== "admin") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB] text-[#1E2A38]">
-        <p className="text-sm text-gray-500">Redirecting...</p>
-      </div>
-    );
-  }
 
+  // ------------------------ UI ------------------------
   return (
-    <motion.div
-    // initial={{ opacity: 0, y: 15, scale: 0.98 }}
-    // animate={{ opacity: 1, y: 0, scale: 1 }}
-    // transition={{ duration: 0.45, ease: "easeOut" }}
-    className="min-h-screen px-6 py-10 bg-[#F9FAFB] text-[#1E2A38] relative"
-  >
-      {/* Page Header */}
-      <div className="mb-10">
-        <motion.h1
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="flex items-center gap-3 text-3xl font-bold tracking-tight"
-        >
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#1E2A38] text-white shadow-md">
-            <FaUsers size={18} />
-          </span>
-          Users Management
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1, duration: 0.4 }}
-          className="text-sm text-gray-500 mt-1"
-        >
-          Create, search and manage GUI users for the reports portal.
-        </motion.p>
-      </div>
+    <div className="min-h-screen px-6 py-10 text-white relative overflow-hidden">
 
-      {/* Flash messages */}
-      <div className="mb-4 min-h-[24px]">
+      {/* Background Lights */}
+      <div className="absolute top-0 left-0 w-[380px] h-[380px] bg-blue-600/30 blur-[120px] rounded-full" />
+      <div className="absolute bottom-0 right-0 w-[340px] h-[340px] bg-indigo-500/30 blur-[120px] rounded-full" />
+
+      <motion.div
+        className="relative z-10 bg-white/10 backdrop-blur-2xl border border-white/20 shadow-xl rounded-3xl p-8 max-w-xl mx-auto"
+        initial={{ opacity: 0, y: -35 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+      >
+        {/* Title */}
+        <div className="flex items-center gap-3 mb-6">
+          <FaUsers size={26} className="text-white/80" />
+          <h1 className="text-3xl font-bold text-white">Users Management</h1>
+        </div>
+
+        {/* Search */}
+        <div className="relative mb-5">
+          <FaSearch className="absolute left-3 top-3 text-gray-300" />
+          <input
+            type="text"
+            placeholder="Search users..."
+            className="w-full pl-10 p-3 rounded-xl bg-white/20 border border-white/20 text-white placeholder-gray-200 outline-none"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              fetchUsers(e.target.value);
+            }}
+          />
+        </div>
+
+        {/* CREATE */}
+        <form onSubmit={createUser} className="space-y-4 mb-8">
+          <input
+            type="text"
+            placeholder="Username"
+            className="w-full p-3 rounded-xl bg-white/20 border border-white/20 text-white outline-none"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            className="w-full p-3 rounded-xl bg-white/20 border border-white/20 text-white outline-none"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+
+          <select
+            className="w-full p-3 rounded-xl bg-white/20 border border-white/20 text-white outline-none"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+          >
+            <option className="text-black" value="user">User</option>
+            <option className="text-black" value="admin">Admin</option>
+          </select>
+
+          <motion.button
+            whileHover={{ scale: 1.03 }}
+            className="w-full bg-gradient-to-r from-indigo-600 to-blue-700 p-3 rounded-xl text-white font-semibold shadow-lg"
+            type="submit"
+          >
+            <div className="flex items-center justify-center gap-2">
+              <FaUserPlus /> Add User
+            </div>
+          </motion.button>
+        </form>
+
+        {/* Success Msg */}
         <AnimatePresence>
           {successMsg && (
-            <motion.div
-              key="success"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="inline-flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-1 text-xs text-green-700"
+            <motion.p
+              className="text-green-300 text-center mb-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
             >
               {successMsg}
-            </motion.div>
+            </motion.p>
           )}
         </AnimatePresence>
-        <AnimatePresence>
-          {errorMsg && (
+
+        {/* Users List */}
+        <div className="max-h-72 overflow-y-auto space-y-3">
+          {users.map((u) => (
             <motion.div
-              key="error"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="inline-flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3 py-1 text-xs text-red-700"
+              key={u._id}
+              whileHover={{ scale: 1.02 }}
+              className="flex justify-between items-center bg-white/10 p-3 rounded-xl border border-white/20"
             >
-              {errorMsg}
+              <span>
+                {u.username}{" "}
+                <span className="text-xs text-gray-300">({u.role})</span>
+              </span>
+
+              <button
+                onClick={() => {
+                  setSelectedUser(u);
+                  setIsModalOpen(true);
+                }}
+                className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs flex items-center gap-1"
+              >
+                <FaUserEdit /> Edit
+              </button>
             </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Add User Form */}
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="mb-8 rounded-2xl bg-white border border-gray-200 shadow-sm px-6 py-6"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-[#1E2A38] flex items-center gap-2">
-            <FaUserPlus className="text-[#4F46E5]" />
-            Add New User
-          </h2>
-        </div>
-
-        <form
-          onSubmit={handleRegister}
-          className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"
-        >
-          {/* Username */}
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">
-              Username
-            </label>
-            <input
-              type="text"
-              className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] px-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-              placeholder="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </div>
-
-          {/* Password */}
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] px-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-              placeholder="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          {/* Role */}
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">
-              Role
-            </label>
-            <select
-              className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] px-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
-          {/* Button */}
-          <div className="flex md:justify-end">
-            <motion.button
-              type="submit"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              className="inline-flex w-full md:w-auto items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#4F46E5] to-[#7B84F9] px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg"
-            >
-              <FaUserPlus size={14} />
-              <span>Create User</span>
-            </motion.button>
-          </div>
-        </form>
-      </motion.div>
-
-      {/* Divider line */}
-      <div className="mb-6 h-[1px] w-full bg-gradient-to-r from-gray-200 via-gray-100 to-transparent" />
-
-      {/* Users Table Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.05, duration: 0.4 }}
-        className="rounded-2xl bg-white border border-gray-200 shadow-sm px-6 py-6"
-      >
-        {/* Header + Search */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
-          <h2 className="text-lg font-semibold text-[#1E2A38] flex items-center gap-2">
-            <FaUsers className="text-[#4F46E5]" />
-            Registered Users
-          </h2>
-
-          <div className="relative w-full md:w-64">
-            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search by username..."
-              value={search}
-              onChange={(e) => {
-                const q = e.target.value;
-                setSearch(q);
-                fetchUsers(q);
-              }}
-              className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] pl-9 pr-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-200 bg-gray-50">
-                <th className="px-3 py-2 font-semibold text-gray-600">Username</th>
-                <th className="px-3 py-2 font-semibold text-gray-600">Role</th>
-                <th className="px-3 py-2 font-semibold text-gray-600 text-right">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="px-3 py-6 text-center text-gray-500 text-sm"
-                  >
-                    Loading users...
-                  </td>
-                </tr>
-              ) : users.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="px-3 py-6 text-center text-gray-400 text-sm"
-                  >
-                    No users found.
-                  </td>
-                </tr>
-              ) : (
-                users.map((u) => (
-                  <tr
-                    key={u._id}
-                    className="border-b border-gray-100 hover:bg-gray-50/80 transition-colors"
-                  >
-                    <td className="px-3 py-2 text-gray-800">{u.username}</td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          u.role === "admin"
-                            ? "bg-purple-50 text-purple-700 border border-purple-100"
-                            : "bg-slate-50 text-slate-700 border border-slate-100"
-                        }`}
-                      >
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-right space-x-2">
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => openEditModal(u)}
-                        className="inline-flex items-center justify-center rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-700 hover:bg-gray-100"
-                      >
-                        <FaUserEdit className="mr-1" />
-                        Edit
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => handleDelete(u._id)}
-                        className="inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs text-red-700 hover:bg-red-100"
-                      >
-                        <FaTrashAlt className="mr-1" />
-                        Delete
-                      </motion.button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          ))}
         </div>
       </motion.div>
 
-      {/* Edit Modal */}
+      {/* ------------------------ MODAL ------------------------ */}
       <AnimatePresence>
-        {isModalOpen && editUser && (
+        {isModalOpen && selectedUser && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+            className="fixed inset-0 bg-black/40 flex justify-center items-center z-50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
           >
             <motion.div
-              className="w-full max-w-sm rounded-2xl bg-white border border-gray-200 shadow-2xl px-5 py-5"
-              initial={{ scale: 0.9, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 10 }}
+              className="bg-white/10 backdrop-blur-xl border border-white/20 p-6 rounded-2xl w-96 text-white shadow-2xl"
+              initial={{ scale: 0.75 }}
+              animate={{ scale: 1 }}
             >
-              <h3 className="text-lg font-semibold mb-4 text-[#1E2A38]">
-                Edit User
-              </h3>
+              <h2 className="text-xl font-bold mb-4">Edit User</h2>
 
-              <div className="space-y-3 mb-4">
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Username
-                  </label>
-                  <input
-                    type="text"
-                    value={editUser.username}
-                    onChange={(e) =>
-                      setEditUser({ ...editUser, username: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] px-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-                  />
-                </div>
+              <input
+                className="w-full p-2 rounded-xl bg-white/20 border border-white/20 mb-3"
+                value={selectedUser.username}
+                onChange={(e) =>
+                  setSelectedUser({ ...selectedUser, username: e.target.value })
+                }
+              />
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Password
-                  </label>
-                  <input
-                    type="text"
-                    value={editUser.password}
-                    onChange={(e) =>
-                      setEditUser({ ...editUser, password: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] px-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-                  />
-                </div>
+              <input
+                className="w-full p-2 rounded-xl bg-white/20 border border-white/20 mb-3"
+                value={selectedUser.password}
+                onChange={(e) =>
+                  setSelectedUser({ ...selectedUser, password: e.target.value })
+                }
+              />
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Role
-                  </label>
-                  <select
-                    value={editUser.role}
-                    onChange={(e) =>
-                      setEditUser({ ...editUser, role: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-[#F9FAFB] px-3 py-2 text-sm text-gray-800 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/30 outline-none"
-                  >
-                    <option value="user">User</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                </div>
-              </div>
+              <select
+                className="w-full p-2 rounded-xl bg-white/20 border border-white/20 mb-4"
+                value={selectedUser.role}
+                onChange={(e) =>
+                  setSelectedUser({ ...selectedUser, role: e.target.value })
+                }
+              >
+                <option className="text-black" value="user">User</option>
+                <option className="text-black" value="admin">Admin</option>
+              </select>
 
               <div className="flex justify-end gap-2">
-                <motion.button
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
+                <button
+                  className="px-3 py-2 bg-yellow-500 text-white rounded-lg"
+                  onClick={saveEdit}
+                >
+                  Save
+                </button>
+
+                <button
+                  className="px-3 py-2 bg-red-600 text-white rounded-lg"
+                  onClick={() => deleteUser(selectedUser._id)}
+                >
+                  <FaTrash />
+                </button>
+
+                <button
+                  className="px-3 py-2 bg-gray-400 text-white rounded-lg"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
                 >
-                  Cancel
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={handleEditSave}
-                  className="rounded-lg bg-[#4F46E5] px-3 py-1.5 text-xs font-semibold text-white shadow-md hover:bg-[#4338CA]"
-                >
-                  Save changes
-                </motion.button>
+                  Close
+                </button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }

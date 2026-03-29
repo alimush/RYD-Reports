@@ -178,13 +178,13 @@ export default function Header({ onLogout }) {
                           onClick={() => router.push("/home")}
                         />
 
-                        {role === "admin" && (
+                        
                           <MenuItem
                             label="Create User"
                             icon={<FaUserPlus className="text-gray-200" />}
                             onClick={() => router.push("/register")}
                           />
-                        )}
+
 
                         {/* <MenuItem
                           label="Reports"

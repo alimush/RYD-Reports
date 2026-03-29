@@ -1,134 +1,58 @@
 import { connectDB } from "@/lib/mongodb";
-import GuiUser from "@/models/GuiUser";
+import User from "@/models/User";
 
-// 🟢 GET — Fetch Users + Search
 export async function GET(req) {
-  try {
-    await connectDB();
+  await connectDB();
 
-    const { searchParams } = new URL(req.url);
-    const q = searchParams.get("q") || "";
-    const role = searchParams.get("role") || "";
+  const { searchParams } = new URL(req.url);
+  const q = searchParams.get("q") || "";
 
-    // 🟣 فقط الـ Admin يكدر يشوف اليوزرات
-    if (role !== "admin") {
-      return Response.json(
-        { users: [] },
-        { status: 200 }
-      );
-    }
+  const users = q
+    ? await User.find({ username: { $regex: q, $options: "i" } })
+    : await User.find({});
 
-    const users = await GuiUser.find({
-      username: { $regex: q, $options: "i" },
-    }).sort({ username: 1 });
-
-    return Response.json({ users }, { status: 200 });
-  } catch (err) {
-    return Response.json(
-      { error: "Server error" },
-      { status: 500 }
-    );
-  }
+  return Response.json({ users });
 }
 
-// 🟢 POST — Create New User
 export async function POST(req) {
-  try {
-    await connectDB();
+  await connectDB();
 
-    const { username, password, role } = await req.json();
+  const body = await req.json();
+  const { username, password, role } = body;
 
-    if (!username || !password || !role) {
-      return Response.json(
-        { error: "All fields are required" },
-        { status: 400 }
-      );
-    }
+  const exists = await User.findOne({ username });
 
-    // check if user exists
-    const existing = await GuiUser.findOne({ username });
-    if (existing) {
-      return Response.json(
-        { error: "User already exists" },
-        { status: 400 }
-      );
-    }
-
-    const newUser = await GuiUser.create({
-      username,
-      password,
-      role,
-    });
-
-    return Response.json(
-      { message: "User created", user: newUser },
-      { status: 201 }
-    );
-  } catch (err) {
-    return Response.json(
-      { error: "Server error" },
-      { status: 500 }
-    );
+  if (exists) {
+    return Response.json({ error: "User already exists" }, { status: 400 });
   }
+
+  const user = await User.create({ username, password, role });
+
+  return Response.json({ success: true, user });
 }
 
-// 🟢 PUT — Update User
 export async function PUT(req) {
-  try {
-    await connectDB();
+  await connectDB();
 
-    const { id, username, password, role } = await req.json();
+  const body = await req.json();
+  const { id, username, password, role } = body;
 
-    if (!id) {
-      return Response.json(
-        { error: "User ID is required" },
-        { status: 400 }
-      );
-    }
+  const updated = await User.findByIdAndUpdate(
+    id,
+    { username, password, role },
+    { new: true }
+  );
 
-    const updated = await GuiUser.findByIdAndUpdate(
-      id,
-      { username, password, role },
-      { new: true }
-    );
-
-    return Response.json(
-      { message: "User updated", user: updated },
-      { status: 200 }
-    );
-  } catch (err) {
-    return Response.json(
-      { error: "Server error" },
-      { status: 500 }
-    );
-  }
+  return Response.json({ success: true, updated });
 }
 
-// 🟢 DELETE — Delete User
 export async function DELETE(req) {
-  try {
-    await connectDB();
+  await connectDB();
 
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get("id");
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
 
-    if (!id) {
-      return Response.json(
-        { error: "User ID required" },
-        { status: 400 }
-      );
-    }
+  await User.findByIdAndDelete(id);
 
-    await GuiUser.findByIdAndDelete(id);
-
-    return Response.json(
-      { message: "User deleted" },
-      { status: 200 }
-    );
-  } catch (err) {
-    return Response.json(
-      { error: "Server error" },
-      { status: 500 }
-    );
-  }
+  return Response.json({ success: true });
 }
